@@ -993,7 +993,17 @@
     }
 
     // ==================== GRADING, REMARKS & ORDINALS ====================
-    function calculateGrade(score) {
+    function hasRecordedScore(entry) {
+      if (!entry) return false;
+      const caRecorded = entry.ca !== '' && entry.ca !== null && entry.ca !== undefined;
+      const examRecorded = entry.exam !== '' && entry.exam !== null && entry.exam !== undefined;
+      return caRecorded || examRecorded;
+    }
+
+    function calculateGrade(score, isRecorded = true) {
+      if (!isRecorded || score === null || score === undefined || score === '') {
+        return { grade: '', remark: '' };
+      }
       const s = Number(score) || 0;
       if (s >= 70) return { grade: 'A', remark: 'Distinction' };
       if (s >= 60) return { grade: 'B', remark: 'Very Good' };
@@ -1064,29 +1074,55 @@
         const t2Map = stuScores['2nd Term'] || {};
 
         let grandTotal = 0;
-        const rows = subjects.map(subj => {
-          const entry = termMap[subj] || { ca: 0, exam: 0 };
-          const ca = Math.min(40, Math.max(0, Number(entry.ca) || 0));
-          const exam = Math.min(60, Math.max(0, Number(entry.exam) || 0));
-          const termTotal = Number((ca + exam).toFixed(1));
+        let recordedSubjectCount = 0;
 
-          let t1Total = 0;
-          let t2Total = 0;
+        const rows = subjects.map(subj => {
+          const entry = termMap[subj];
+          const isRecorded = hasRecordedScore(entry);
+
+          const ca = isRecorded && entry.ca !== '' && entry.ca !== null && entry.ca !== undefined
+            ? Math.min(40, Math.max(0, Number(entry.ca) || 0))
+            : null;
+          const exam = isRecorded && entry.exam !== '' && entry.exam !== null && entry.exam !== undefined
+            ? Math.min(60, Math.max(0, Number(entry.exam) || 0))
+            : null;
+
+          const termTotal = isRecorded
+            ? Number(((ca || 0) + (exam || 0)).toFixed(1))
+            : null;
+
+          let t1Total = null;
+          let t2Total = null;
           let finalScore = termTotal;
 
           if (isThirdTerm) {
-            const e1 = t1Map[subj] || { ca: 0, exam: 0 };
-            const e2 = t2Map[subj] || { ca: 0, exam: 0 };
-            t1Total = Number(((Number(e1.ca) || 0) + (Number(e1.exam) || 0)).toFixed(1));
-            t2Total = Number(((Number(e2.ca) || 0) + (Number(e2.exam) || 0)).toFixed(1));
-            finalScore = Number(((t1Total + t2Total + termTotal) / 3).toFixed(1));
+            const e1 = t1Map[subj];
+            const e2 = t2Map[subj];
+            const hasE1 = hasRecordedScore(e1);
+            const hasE2 = hasRecordedScore(e2);
+
+            t1Total = hasE1 ? Number(((Number(e1.ca) || 0) + (Number(e1.exam) || 0)).toFixed(1)) : null;
+            t2Total = hasE2 ? Number(((Number(e2.ca) || 0) + (Number(e2.exam) || 0)).toFixed(1)) : null;
+
+            const availableTerms = [t1Total, t2Total, termTotal].filter(v => v !== null);
+            if (availableTerms.length > 0 && isRecorded) {
+              const sumTerms = availableTerms.reduce((acc, val) => acc + val, 0);
+              finalScore = Number((sumTerms / availableTerms.length).toFixed(1));
+            } else {
+              finalScore = null;
+            }
           }
 
-          grandTotal += finalScore;
-          const { grade, remark } = calculateGrade(termTotal);
+          if (isRecorded && finalScore !== null) {
+            grandTotal += finalScore;
+            recordedSubjectCount += 1;
+          }
+
+          const { grade, remark } = calculateGrade(termTotal, isRecorded);
 
           return {
             subject: subj,
+            isRecorded,
             ca,
             exam,
             termTotal,
@@ -1098,10 +1134,14 @@
           };
         });
 
-        const average = subjects.length > 0 ? Number((grandTotal / subjects.length).toFixed(2)) : 0;
+        const average = recordedSubjectCount > 0
+          ? Number((grandTotal / recordedSubjectCount).toFixed(2))
+          : 0;
+
         return {
           studentId: stuId,
           rows,
+          recordedSubjectCount,
           grandTotal: Number(grandTotal.toFixed(1)),
           average
         };
@@ -1111,26 +1151,41 @@
       const allClassResults = classStudents.map(s => computeRawForStudent(s.id));
       const targetResult = allClassResults.find(r => r.studentId === studentId);
 
-      // Compute Subject Class Average and Subject Position
+      // Compute Subject Class Average and Subject Position (only among students with recorded scores)
       targetResult.rows.forEach((row, subjIdx) => {
-        const allScoresForSubj = allClassResults.map(r => r.rows[subjIdx].finalScore);
-        const sumSubj = allScoresForSubj.reduce((a, b) => a + b, 0);
-        row.classAverage = allScoresForSubj.length > 0
-          ? Number((sumSubj / allScoresForSubj.length).toFixed(1))
-          : 0;
+        if (!row.isRecorded || row.finalScore === null) {
+          row.classAverage = '';
+          row.position = '';
+          return;
+        }
+
+        const recordedScoresForSubj = allClassResults
+          .map(r => r.rows[subjIdx])
+          .filter(r => r.isRecorded && r.finalScore !== null)
+          .map(r => r.finalScore);
+
+        const sumSubj = recordedScoresForSubj.reduce((a, b) => a + b, 0);
+        row.classAverage = recordedScoresForSubj.length > 0
+          ? Number((sumSubj / recordedScoresForSubj.length).toFixed(1))
+          : '';
 
         // Competition ranking (1, 2, 2, 4)
-        const sortedDesc = [...allScoresForSubj].sort((a, b) => b - a);
+        const sortedDesc = [...recordedScoresForSubj].sort((a, b) => b - a);
         const rank = sortedDesc.indexOf(row.finalScore) + 1;
         row.position = formatOrdinal(rank);
       });
 
       // Compute Overall Class Position (position only, without "Out of ...")
-      const sortedClassTotals = allClassResults
-        .map(r => r.grandTotal)
-        .sort((a, b) => b - a);
-      const overallRank = sortedClassTotals.indexOf(targetResult.grandTotal) + 1;
-      targetResult.overallPosition = formatOrdinal(overallRank);
+      if (targetResult.recordedSubjectCount === 0) {
+        targetResult.overallPosition = '-';
+      } else {
+        const sortedClassTotals = allClassResults
+          .filter(r => r.recordedSubjectCount > 0)
+          .map(r => r.grandTotal)
+          .sort((a, b) => b - a);
+        const overallRank = sortedClassTotals.indexOf(targetResult.grandTotal) + 1;
+        targetResult.overallPosition = formatOrdinal(overallRank);
+      }
 
       // Remarks
       const autoRemarks = generateMotivationalRemarks(targetResult.average, student.name);
@@ -1703,31 +1758,28 @@
       const t2Scores = stuScores['2nd Term'] || {};
 
       tbody.innerHTML = subjects.map((subj, idx) => {
-        const entry = termScores[subj] || { ca: 0, exam: 0 };
-        const ca = Number(entry.ca) || 0;
-        const exam = Number(entry.exam) || 0;
-        const termTotal = Number((ca + exam).toFixed(1));
+        const entry = termScores[subj];
+        const isRecorded = hasRecordedScore(entry);
+        const caVal = isRecorded && entry.ca !== '' && entry.ca !== null && entry.ca !== undefined ? entry.ca : '';
+        const examVal = isRecorded && entry.exam !== '' && entry.exam !== null && entry.exam !== undefined ? entry.exam : '';
+        const termTotal = isRecorded ? Number(((Number(caVal) || 0) + (Number(examVal) || 0)).toFixed(1)) : '';
 
-        const e1 = t1Scores[subj] || { ca: 0, exam: 0 };
-        const e2 = t2Scores[subj] || { ca: 0, exam: 0 };
-        const t1Total = Number(((Number(e1.ca) || 0) + (Number(e1.exam) || 0)).toFixed(1));
-        const t2Total = Number(((Number(e2.ca) || 0) + (Number(e2.exam) || 0)).toFixed(1));
+        const e1 = t1Scores[subj];
+        const e2 = t2Scores[subj];
+        const t1Total = hasRecordedScore(e1) ? Number(((Number(e1.ca) || 0) + (Number(e1.exam) || 0)).toFixed(1)) : '-';
+        const t2Total = hasRecordedScore(e2) ? Number(((Number(e2.ca) || 0) + (Number(e2.exam) || 0)).toFixed(1)) : '-';
 
-        const finalScore = isThirdTerm
-          ? Number(((t1Total + t2Total + termTotal) / 3).toFixed(1))
-          : termTotal;
-
-        const { grade, remark } = calculateGrade(termTotal);
+        const { grade, remark } = calculateGrade(termTotal, isRecorded);
 
         return `
           <tr data-subject-row="${subj.replace(/"/g, '&quot;')}" class="hover:bg-ash-50">
             <td class="p-2.5 text-xs font-bold text-gray-500">${idx + 1}</td>
             <td class="p-2.5 text-xs font-bold text-gray-900">${subj}</td>
             <td class="p-2.5">
-              <input type="number" min="0" max="40" step="0.5" value="${ca}" oninput="recalculateScoreRow(this)" class="score-ca-input w-20 px-2 py-1 rounded border border-ash-300 text-xs font-semibold text-center" />
+              <input type="number" min="0" max="40" step="0.5" value="${caVal}" placeholder="—" oninput="recalculateScoreRow(this)" class="score-ca-input w-20 px-2 py-1 rounded border border-ash-300 text-xs font-semibold text-center" />
             </td>
             <td class="p-2.5">
-              <input type="number" min="0" max="60" step="0.5" value="${exam}" oninput="recalculateScoreRow(this)" class="score-exam-input w-20 px-2 py-1 rounded border border-ash-300 text-xs font-semibold text-center" />
+              <input type="number" min="0" max="60" step="0.5" value="${examVal}" placeholder="—" oninput="recalculateScoreRow(this)" class="score-exam-input w-20 px-2 py-1 rounded border border-ash-300 text-xs font-semibold text-center" />
             </td>
             <td class="p-2.5 text-xs font-extrabold text-maroon-700 cell-term-total">${termTotal}</td>
             <td class="p-2.5 text-xs text-gray-600 cell-prev-terms ${isThirdTerm ? '' : 'hidden'}" data-t1="${t1Total}" data-t2="${t2Total}">
@@ -1750,8 +1802,18 @@
       const caInput = row.querySelector('.score-ca-input');
       const examInput = row.querySelector('.score-exam-input');
 
-      let ca = Number(caInput.value) || 0;
-      let exam = Number(examInput.value) || 0;
+      const rawCa = caInput.value.trim();
+      const rawExam = examInput.value.trim();
+
+      if (rawCa === '' && rawExam === '') {
+        row.querySelector('.cell-term-total').textContent = '';
+        row.querySelector('.cell-grade').textContent = '';
+        row.querySelector('.cell-remark').textContent = '';
+        return;
+      }
+
+      let ca = rawCa === '' ? 0 : Number(rawCa);
+      let exam = rawExam === '' ? 0 : Number(rawExam);
       if (ca > 40) { ca = 40; caInput.value = 40; }
       if (ca < 0) { ca = 0; caInput.value = 0; }
       if (exam > 60) { exam = 60; examInput.value = 60; }
@@ -1760,7 +1822,7 @@
       const termTotal = Number((ca + exam).toFixed(1));
       row.querySelector('.cell-term-total').textContent = termTotal;
 
-      const { grade, remark } = calculateGrade(termTotal);
+      const { grade, remark } = calculateGrade(termTotal, true);
       row.querySelector('.cell-grade').textContent = grade;
       row.querySelector('.cell-remark').textContent = remark;
     }
@@ -1775,9 +1837,17 @@
 
       document.querySelectorAll('#score-entry-tbody tr[data-subject-row]').forEach(row => {
         const subj = row.getAttribute('data-subject-row');
-        const ca = Number(row.querySelector('.score-ca-input').value) || 0;
-        const exam = Number(row.querySelector('.score-exam-input').value) || 0;
-        appState.scores[studentId][selectedTerm][subj] = { ca, exam };
+        const rawCa = row.querySelector('.score-ca-input').value.trim();
+        const rawExam = row.querySelector('.score-exam-input').value.trim();
+
+        if (rawCa === '' && rawExam === '') {
+          delete appState.scores[studentId][selectedTerm][subj];
+        } else {
+          appState.scores[studentId][selectedTerm][subj] = {
+            ca: rawCa === '' ? '' : Number(rawCa),
+            exam: rawExam === '' ? '' : Number(rawExam)
+          };
+        }
       });
 
       const student = appState.students.find(s => s.id === studentId);
@@ -1819,9 +1889,13 @@
           const row = [stu.admissionNo, stu.name];
           const termScores = (appState.scores[stu.id] && appState.scores[stu.id][selectedTerm]) || {};
           subjects.forEach(subj => {
-            const entry = termScores[subj] || { ca: 0, exam: 0 };
-            row.push(entry.ca);
-            row.push(entry.exam);
+            const entry = termScores[subj];
+            if (hasRecordedScore(entry)) {
+              row.push(entry.ca !== undefined ? entry.ca : '');
+              row.push(entry.exam !== undefined ? entry.exam : '');
+            } else {
+              row.push('', '');
+            }
           });
           rows.push(row);
         });
@@ -1857,7 +1931,7 @@
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: 0 });
+          const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
 
           if (!jsonRows || jsonRows.length === 0) {
             showToast('The uploaded Excel file appears to be empty.', 'error');
@@ -1898,16 +1972,22 @@
             if (!appState.scores[student.id]) appState.scores[student.id] = {};
             if (!appState.scores[student.id][selectedTerm]) appState.scores[student.id][selectedTerm] = {};
 
-            // Match each subject's CA and Exam columns flexibly
+            // Match each subject's CA and Exam columns flexibly; leave blank if both cells are empty
             subjects.forEach(subj => {
               const subjLower = subj.toLowerCase();
               const caCol = Object.keys(row).find(k => k.toLowerCase().includes(subjLower) && k.toLowerCase().includes('ca'));
               const examCol = Object.keys(row).find(k => k.toLowerCase().includes(subjLower) && k.toLowerCase().includes('exam'));
 
-              const ca = caCol !== undefined ? Math.min(40, Math.max(0, Number(row[caCol]) || 0)) : 0;
-              const exam = examCol !== undefined ? Math.min(60, Math.max(0, Number(row[examCol]) || 0)) : 0;
+              const rawCa = caCol !== undefined ? String(row[caCol]).trim() : '';
+              const rawExam = examCol !== undefined ? String(row[examCol]).trim() : '';
 
-              appState.scores[student.id][selectedTerm][subj] = { ca, exam };
+              if (rawCa === '' && rawExam === '') {
+                delete appState.scores[student.id][selectedTerm][subj];
+              } else {
+                const ca = rawCa !== '' ? Math.min(40, Math.max(0, Number(rawCa) || 0)) : '';
+                const exam = rawExam !== '' ? Math.min(60, Math.max(0, Number(rawExam) || 0)) : '';
+                appState.scores[student.id][selectedTerm][subj] = { ca, exam };
+              }
             });
 
             importedCount++;
@@ -1931,26 +2011,27 @@
         return `<div class="bg-white p-10 rounded-xl border border-ash-300 text-center text-sm text-gray-500">No student selected or no scores available for this class.</div>`;
       }
 
-      const { student, term, isThirdTerm, rows, grandTotal, average, overallPosition, teacherRemark, principalRemark } = computed;
+      const { student, term, isThirdTerm, rows, recordedSubjectCount, grandTotal, average, overallPosition, teacherRemark, principalRemark } = computed;
       const cfg = appState.settings;
-      const maxObtainable = rows.length * 100;
+      const activeSubjectsCount = recordedSubjectCount > 0 ? recordedSubjectCount : rows.length;
+      const maxObtainable = activeSubjectsCount * 100;
 
       const subjectRowsHTML = rows.map((r, i) => `
         <tr class="${i % 2 === 1 ? 'bg-ash-50' : 'bg-white'}">
           <td class="text-center font-semibold">${i + 1}</td>
           <td class="font-bold text-gray-900">${r.subject}</td>
-          <td class="text-center">${r.ca}</td>
-          <td class="text-center">${r.exam}</td>
-          <td class="text-center font-bold">${r.termTotal}</td>
+          <td class="text-center">${r.isRecorded && r.ca !== null ? r.ca : ''}</td>
+          <td class="text-center">${r.isRecorded && r.exam !== null ? r.exam : ''}</td>
+          <td class="text-center font-bold">${r.isRecorded && r.termTotal !== null ? r.termTotal : ''}</td>
           ${isThirdTerm ? `
-            <td class="text-center">${r.t1Total}</td>
-            <td class="text-center">${r.t2Total}</td>
-            <td class="text-center font-extrabold text-maroon-800">${r.finalScore}</td>
+            <td class="text-center">${r.isRecorded && r.t1Total !== null ? r.t1Total : ''}</td>
+            <td class="text-center">${r.isRecorded && r.t2Total !== null ? r.t2Total : ''}</td>
+            <td class="text-center font-extrabold text-maroon-800">${r.isRecorded && r.finalScore !== null ? r.finalScore : ''}</td>
           ` : ''}
-          <td class="text-center">${r.classAverage}</td>
-          <td class="text-center font-semibold">${r.position}</td>
-          <td class="text-center font-extrabold text-maroon-800">${r.grade}</td>
-          <td class="font-medium text-gray-800">${r.remark}</td>
+          <td class="text-center">${r.isRecorded ? r.classAverage : ''}</td>
+          <td class="text-center font-semibold">${r.isRecorded ? r.position : ''}</td>
+          <td class="text-center font-extrabold text-maroon-800">${r.isRecorded ? r.grade : ''}</td>
+          <td class="font-medium text-gray-800">${r.isRecorded ? r.remark : ''}</td>
         </tr>
       `).join('');
 
