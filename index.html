@@ -623,6 +623,32 @@
               </div>
             </div>
 
+            <!-- Student Attendance Record Input Bar -->
+            <div class="bg-ash-50 p-4 rounded-xl border border-ash-300">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-maroon-800 flex items-center gap-1.5">
+                  <i data-lucide="calendar-check" class="w-4 h-4"></i> Student Attendance Record (Selected Term)
+                </h3>
+                <span id="att-percentage-badge" class="px-2.5 py-0.5 rounded-full bg-maroon-700 text-white text-[11px] font-bold self-start">
+                  Attendance Rate: —
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1">Days School Opened</label>
+                  <input type="number" id="att-days-opened" min="0" max="200" placeholder="e.g. 65" oninput="recalculateAttendanceInputs('opened')" class="w-full px-3 py-2 rounded-lg border border-ash-300 bg-white text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1">Days Present</label>
+                  <input type="number" id="att-days-present" min="0" max="200" placeholder="e.g. 62" oninput="recalculateAttendanceInputs('present')" class="w-full px-3 py-2 rounded-lg border border-ash-300 bg-white text-xs font-bold text-maroon-800" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1">Days Absent (Auto / Editable)</label>
+                  <input type="number" id="att-days-absent" min="0" max="200" placeholder="e.g. 3" oninput="recalculateAttendanceInputs('absent')" class="w-full px-3 py-2 rounded-lg border border-ash-300 bg-white text-xs font-bold" />
+                </div>
+              </div>
+            </div>
+
             <!-- Individual Student Score Entry Grid -->
             <div class="overflow-x-auto border border-ash-300 rounded-xl">
               <table class="w-full text-left border-collapse">
@@ -894,7 +920,13 @@
           gender: 'Female',
           password: 'student123',
           passport: 'https://placehold.co/120x120/e9ecef/800020?text=AMINA',
-          remarks: {}
+          remarks: {},
+          attendance: {
+            'Mid-Term': { opened: 32, present: 32, absent: 0 },
+            '1st Term': { opened: 65, present: 64, absent: 1 },
+            '2nd Term': { opened: 64, present: 63, absent: 1 },
+            '3rd Term': { opened: 66, present: 66, absent: 0 }
+          }
         },
         {
           id: 'stu-2',
@@ -904,7 +936,13 @@
           gender: 'Male',
           password: 'umar2026',
           passport: 'https://placehold.co/120x120/e9ecef/800020?text=UMAR',
-          remarks: {}
+          remarks: {},
+          attendance: {
+            'Mid-Term': { opened: 32, present: 30, absent: 2 },
+            '1st Term': { opened: 65, present: 60, absent: 5 },
+            '2nd Term': { opened: 64, present: 61, absent: 3 },
+            '3rd Term': { opened: 66, present: 62, absent: 4 }
+          }
         },
         {
           id: 'stu-3',
@@ -914,7 +952,13 @@
           gender: 'Female',
           password: 'fatima2026',
           passport: 'https://placehold.co/120x120/e9ecef/800020?text=FATIMA',
-          remarks: {}
+          remarks: {},
+          attendance: {
+            'Mid-Term': { opened: 32, present: 31, absent: 1 },
+            '1st Term': { opened: 65, present: 63, absent: 2 },
+            '2nd Term': { opened: 64, present: 64, absent: 0 },
+            '3rd Term': { opened: 66, present: 65, absent: 1 }
+          }
         }
       ],
       // scores[studentId][term][subjectName] = { ca: number, exam: number }
@@ -1197,6 +1241,26 @@
         ? savedRemarks.principal.trim()
         : autoRemarks.principal;
 
+      // Attendance Summary for the Term
+      const rawAtt = (student.attendance && student.attendance[term]) || {};
+      const hasAtt = rawAtt.opened !== undefined && rawAtt.opened !== '' && Number(rawAtt.opened) > 0;
+      const opened = hasAtt ? Number(rawAtt.opened) : null;
+      const present = hasAtt && rawAtt.present !== undefined && rawAtt.present !== '' ? Number(rawAtt.present) : null;
+      const absent = hasAtt && rawAtt.absent !== undefined && rawAtt.absent !== ''
+        ? Number(rawAtt.absent)
+        : (opened !== null && present !== null ? Math.max(0, opened - present) : null);
+      const percentage = (opened !== null && opened > 0 && present !== null)
+        ? Number(((present / opened) * 100).toFixed(1))
+        : null;
+
+      targetResult.attendance = {
+        hasRecord: hasAtt,
+        opened,
+        present,
+        absent,
+        percentage
+      };
+
       return {
         student,
         term,
@@ -1407,7 +1471,8 @@
           gender,
           password,
           passport: pendingPassportDataUrl || `https://placehold.co/120x120/e9ecef/800020?text=${encodeURIComponent(name.split(' ')[0])}`,
-          remarks: {}
+          remarks: {},
+          attendance: {}
         });
         showToast(`Registered ${name} (${admissionNo}) successfully!`);
       }
@@ -1795,6 +1860,56 @@
       const savedRemarks = (student && student.remarks && student.remarks[selectedTerm]) || {};
       document.getElementById('custom-teacher-remark').value = savedRemarks.teacher || '';
       document.getElementById('custom-principal-remark').value = savedRemarks.principal || '';
+
+      // Populate Attendance Inputs for Selected Student & Term
+      const savedAtt = (student && student.attendance && student.attendance[selectedTerm]) || {};
+      document.getElementById('att-days-opened').value = savedAtt.opened !== undefined && savedAtt.opened !== '' ? savedAtt.opened : '';
+      document.getElementById('att-days-present').value = savedAtt.present !== undefined && savedAtt.present !== '' ? savedAtt.present : '';
+      document.getElementById('att-days-absent').value = savedAtt.absent !== undefined && savedAtt.absent !== '' ? savedAtt.absent : '';
+      updateAttendanceBadge();
+    }
+
+    function recalculateAttendanceInputs(changedField) {
+      const openedEl = document.getElementById('att-days-opened');
+      const presentEl = document.getElementById('att-days-present');
+      const absentEl = document.getElementById('att-days-absent');
+
+      const rawOpened = openedEl.value.trim();
+      const rawPresent = presentEl.value.trim();
+      const rawAbsent = absentEl.value.trim();
+
+      const opened = rawOpened === '' ? null : Math.max(0, Number(rawOpened));
+
+      if (opened !== null) {
+        if (changedField === 'present' && rawPresent !== '') {
+          let present = Math.min(opened, Math.max(0, Number(rawPresent)));
+          presentEl.value = present;
+          absentEl.value = Math.max(0, opened - present);
+        } else if (changedField === 'absent' && rawAbsent !== '') {
+          let absent = Math.min(opened, Math.max(0, Number(rawAbsent)));
+          absentEl.value = absent;
+          presentEl.value = Math.max(0, opened - absent);
+        } else if (changedField === 'opened' && rawPresent !== '') {
+          let present = Math.min(opened, Math.max(0, Number(rawPresent)));
+          presentEl.value = present;
+          absentEl.value = Math.max(0, opened - present);
+        }
+      }
+
+      updateAttendanceBadge();
+    }
+
+    function updateAttendanceBadge() {
+      const badge = document.getElementById('att-percentage-badge');
+      const rawOpened = document.getElementById('att-days-opened').value.trim();
+      const rawPresent = document.getElementById('att-days-present').value.trim();
+
+      if (rawOpened !== '' && Number(rawOpened) > 0 && rawPresent !== '') {
+        const pct = ((Number(rawPresent) / Number(rawOpened)) * 100).toFixed(1);
+        badge.textContent = `Attendance Rate: ${pct}%`;
+      } else {
+        badge.textContent = 'Attendance Rate: —';
+      }
     }
 
     function recalculateScoreRow(inputEl) {
@@ -1857,10 +1972,25 @@
           teacher: document.getElementById('custom-teacher-remark').value.trim(),
           principal: document.getElementById('custom-principal-remark').value.trim()
         };
+
+        if (!student.attendance) student.attendance = {};
+        const rawOpened = document.getElementById('att-days-opened').value.trim();
+        const rawPresent = document.getElementById('att-days-present').value.trim();
+        const rawAbsent = document.getElementById('att-days-absent').value.trim();
+
+        if (rawOpened === '' && rawPresent === '' && rawAbsent === '') {
+          delete student.attendance[selectedTerm];
+        } else {
+          student.attendance[selectedTerm] = {
+            opened: rawOpened === '' ? '' : Number(rawOpened),
+            present: rawPresent === '' ? '' : Number(rawPresent),
+            absent: rawAbsent === '' ? '' : Number(rawAbsent)
+          };
+        }
       }
 
       renderAdminReportCard();
-      showToast(`Saved ${selectedTerm} results for ${student.name}!`);
+      showToast(`Saved ${selectedTerm} scores & attendance record for ${student.name}!`);
     }
 
     // Download Dynamic Excel Template for Selected Class & Term
@@ -2011,7 +2141,7 @@
         return `<div class="bg-white p-10 rounded-xl border border-ash-300 text-center text-sm text-gray-500">No student selected or no scores available for this class.</div>`;
       }
 
-      const { student, term, isThirdTerm, rows, recordedSubjectCount, grandTotal, average, overallPosition, teacherRemark, principalRemark } = computed;
+      const { student, term, isThirdTerm, rows, recordedSubjectCount, grandTotal, average, overallPosition, teacherRemark, principalRemark, attendance } = computed;
       const cfg = appState.settings;
       const activeSubjectsCount = recordedSubjectCount > 0 ? recordedSubjectCount : rows.length;
       const maxObtainable = activeSubjectsCount * 100;
@@ -2068,6 +2198,26 @@
               <p><span class="font-semibold text-gray-600">Total Obtainable:</span> <strong>${maxObtainable}</strong> &nbsp;|&nbsp; <span class="font-semibold text-gray-600">Total Obtained:</span> <strong class="text-maroon-800">${grandTotal}</strong></p>
               <p><span class="font-semibold text-gray-600">Percentage Average:</span> <strong class="text-maroon-800">${average}%</strong></p>
               <p><span class="font-semibold text-gray-600">Overall Class Position:</span> <strong class="text-sm font-extrabold text-maroon-800">${overallPosition}</strong></p>
+            </div>
+          </div>
+
+          <!-- Student Attendance Summary Strip -->
+          <div class="grid grid-cols-4 gap-2 mb-2.5 p-2 rounded border border-gray-400 bg-ash-50 text-[10.5px] text-center">
+            <div>
+              <span class="text-gray-600 font-semibold">Days School Opened:</span>
+              <strong class="text-gray-900 ml-1">${attendance && attendance.hasRecord && attendance.opened !== null ? attendance.opened : '—'}</strong>
+            </div>
+            <div class="border-l border-gray-300">
+              <span class="text-gray-600 font-semibold">Days Present:</span>
+              <strong class="text-maroon-800 ml-1">${attendance && attendance.hasRecord && attendance.present !== null ? attendance.present : '—'}</strong>
+            </div>
+            <div class="border-l border-gray-300">
+              <span class="text-gray-600 font-semibold">Days Absent:</span>
+              <strong class="text-gray-900 ml-1">${attendance && attendance.hasRecord && attendance.absent !== null ? attendance.absent : '—'}</strong>
+            </div>
+            <div class="border-l border-gray-300">
+              <span class="text-gray-600 font-semibold">Attendance (%):</span>
+              <strong class="text-maroon-800 ml-1">${attendance && attendance.hasRecord && attendance.percentage !== null ? attendance.percentage + '%' : '—'}</strong>
             </div>
           </div>
 
