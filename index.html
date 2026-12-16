@@ -351,11 +351,11 @@
                 <i data-lucide="zap" class="w-5 h-5 text-maroon-700"></i> Quick Workflow Actions
               </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button onclick="switchAdminTab('students')" class="p-4 rounded-xl border border-ash-300 hover:border-maroon-700 bg-ash-50 hover:bg-maroon-50/40 text-left transition group">
-                  <p class="font-bold text-sm text-gray-900 group-hover:text-maroon-700">1. Register Students & Passwords</p>
-                  <p class="text-xs text-gray-500 mt-1">Add students, upload passports, and generate student portal login credentials.</p>
-                </button>
-                <button onclick="switchAdminTab('subjects')" class="p-4 rounded-xl border border-ash-300 hover:border-maroon-700 bg-ash-50 hover:bg-maroon-50/40 text-left transition group">
+            <button onclick="switchAdminTab('students')" class="p-4 rounded-xl border border-ash-300 hover:border-maroon-700 bg-ash-50 hover:bg-maroon-50/40 text-left transition group">
+              <p class="font-bold text-sm text-gray-900 group-hover:text-maroon-700">1. Register Students & Passwords</p>
+              <p class="text-xs text-gray-500 mt-1">Add or edit student records and generate student portal login credentials.</p>
+            </button>
+            <button onclick="switchAdminTab('subjects')" class="p-4 rounded-xl border border-ash-300 hover:border-maroon-700 bg-ash-50 hover:bg-maroon-50/40 text-left transition group">
                   <p class="font-bold text-sm text-gray-900 group-hover:text-maroon-700">2. Manage Nursery & Primary Subjects</p>
                   <p class="text-xs text-gray-500 mt-1">Add, edit, or delete subjects. Updates score sheets and Excel templates instantly.</p>
                 </button>
@@ -397,7 +397,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h2 class="text-lg font-extrabold text-gray-900">Student Registration & Portal Credentials</h2>
-                <p class="text-xs text-gray-500">Add new students, edit existing records, attach passports, and generate student login passwords.</p>
+                <p class="text-xs text-gray-500">Add new students, edit existing records, and generate student login passwords.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 self-start">
                 <button type="button" onclick="bulkGeneratePasswords()" class="px-3.5 py-2 rounded-lg bg-ash-200 hover:bg-ash-300 text-xs font-bold text-gray-800 border border-ash-300 transition">
@@ -421,7 +421,7 @@
             </div>
 
             <!-- Add / Edit Student Form -->
-            <form id="student-form" onsubmit="saveStudent(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-ash-50 p-4 rounded-xl border border-ash-300 mb-6">
+            <form id="student-form" onsubmit="saveStudent(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-ash-50 p-4 rounded-xl border border-ash-300 mb-6">
               <input type="hidden" id="edit-student-id" value="" />
 
               <div>
@@ -459,20 +459,7 @@
                 </div>
               </div>
 
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1">Student Passport Photo</label>
-                <input type="file" id="stu-passport-file" accept="image/*" onchange="previewStudentPassport(event)" class="w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-maroon-700 file:text-white hover:file:bg-maroon-800" />
-              </div>
-
-              <div class="flex items-center gap-3">
-                <img id="stu-passport-preview" src="https://placehold.co/80x80/e9ecef/495057?text=Photo" alt="Passport Preview" class="w-12 h-12 rounded-lg object-cover border border-ash-300 bg-white shrink-0" />
-                <div class="text-[11px] text-gray-500">
-                  <p>Appears on A4 report card.</p>
-                  <button type="button" onclick="clearPendingPassport()" class="text-maroon-700 hover:underline font-semibold mt-0.5">Reset Photo</button>
-                </div>
-              </div>
-
-              <div class="flex items-end gap-2">
+              <div class="flex items-end">
                 <button type="submit" id="save-student-btn" class="w-full py-2.5 px-4 rounded-lg bg-maroon-700 hover:bg-maroon-800 text-white text-sm font-bold shadow-xs transition">
                   Save Student Record
                 </button>
@@ -495,7 +482,6 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-ash-200 text-gray-800 text-xs uppercase">
-                    <th class="p-3 border-b border-ash-300">Passport (Click to Change)</th>
                     <th class="p-3 border-b border-ash-300">Admission / Username</th>
                     <th class="p-3 border-b border-ash-300">Student Name</th>
                     <th class="p-3 border-b border-ash-300">Class</th>
@@ -769,6 +755,11 @@
               </div>
 
               <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Class Teacher's Name (Appears beside Class Teacher's Remark)</label>
+                <input type="text" id="set-teacher-name" required placeholder="e.g. Mal. Ibrahim Musa" class="w-full px-3 py-2 rounded-lg border border-ash-300 text-sm" />
+              </div>
+
+              <div class="md:col-span-2">
                 <label class="block text-xs font-bold text-gray-700 mb-1">Principal / Head of School Name</label>
                 <input type="text" id="set-principal-name" required placeholder="e.g. Hajiya Zainab Usman" class="w-full px-3 py-2 rounded-lg border border-ash-300 text-sm" />
               </div>
@@ -811,7 +802,9 @@
       <div id="student-portal-view" class="hidden space-y-6">
         <div class="bg-white rounded-xl border border-ash-300 p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-4">
-            <img id="portal-student-photo" src="https://placehold.co/80x80/e9ecef/495057?text=Student" alt="Student" class="w-14 h-14 rounded-xl object-cover border-2 border-maroon-700" />
+            <div class="w-12 h-12 rounded-xl bg-maroon-50 border border-maroon-200 text-maroon-700 flex items-center justify-center shrink-0">
+              <i data-lucide="user-check" class="w-6 h-6"></i>
+            </div>
             <div>
               <h2 id="portal-student-name" class="text-lg font-extrabold text-gray-900">Student Name</h2>
               <p id="portal-student-meta" class="text-xs text-gray-600 font-medium">Admission No • Class</p>
@@ -905,7 +898,6 @@
         session: '2025/2026',
         nextTermBegins: 'Monday, 12th January, 2026 (In accordance with the Niger State Ministry of Education Academic Calendar)',
         classTeacherName: 'Mal. Ibrahim Musa',
-        examOfficerName: 'Mal. Suleiman Abdullahi',
         principalName: 'Hajiya Zainab Usman',
         logo: 'https://placehold.co/120x120/800020/ffffff?text=BAMS',
         signature: 'https://placehold.co/180x70/ffffff/212529?text=Authorized+Signature',
@@ -919,7 +911,6 @@
           className: 'Primary 4',
           gender: 'Female',
           password: 'student123',
-          passport: 'https://placehold.co/120x120/e9ecef/800020?text=AMINA',
           remarks: {},
           attendance: {
             'Mid-Term': { opened: 32, present: 32, absent: 0 },
@@ -935,7 +926,6 @@
           className: 'Primary 4',
           gender: 'Male',
           password: 'umar2026',
-          passport: 'https://placehold.co/120x120/e9ecef/800020?text=UMAR',
           remarks: {},
           attendance: {
             'Mid-Term': { opened: 32, present: 30, absent: 2 },
@@ -951,7 +941,6 @@
           className: 'Nursery 2',
           gender: 'Female',
           password: 'fatima2026',
-          passport: 'https://placehold.co/120x120/e9ecef/800020?text=FATIMA',
           remarks: {},
           attendance: {
             'Mid-Term': { opened: 32, present: 31, absent: 1 },
@@ -1344,7 +1333,6 @@
         document.getElementById('current-user-role').textContent = `${student.className} • Student`;
         document.getElementById('portal-student-name').textContent = student.name;
         document.getElementById('portal-student-meta').textContent = `${student.admissionNo} • ${student.className} • ${student.gender}`;
-        document.getElementById('portal-student-photo').src = student.passport;
         renderStudentPortalReport();
       }
       lucide.createIcons();
@@ -1375,9 +1363,6 @@
     }
 
     // ==================== STUDENTS DATABASE & CREDENTIALS ====================
-    let pendingPassportDataUrl = '';
-    let resetToDefaultPassport = false;
-
     function createRandomStudentPassword() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let pass = 'BAMS-';
@@ -1391,27 +1376,6 @@
       document.getElementById('stu-password').value = createRandomStudentPassword();
     }
 
-    function previewStudentPassport(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        pendingPassportDataUrl = e.target.result;
-        resetToDefaultPassport = false;
-        document.getElementById('stu-passport-preview').src = pendingPassportDataUrl;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearPendingPassport() {
-      pendingPassportDataUrl = '';
-      resetToDefaultPassport = true;
-      document.getElementById('stu-passport-file').value = '';
-      const nameVal = document.getElementById('stu-name').value.trim();
-      const label = nameVal ? encodeURIComponent(nameVal.split(' ')[0]) : 'Photo';
-      document.getElementById('stu-passport-preview').src = `https://placehold.co/120x120/e9ecef/800020?text=${label}`;
-    }
-
     function resetStudentForm() {
       document.getElementById('edit-student-id').value = '';
       document.getElementById('stu-name').value = '';
@@ -1419,10 +1383,6 @@
       document.getElementById('stu-class').value = CLASSES[0];
       document.getElementById('stu-gender').value = 'Female';
       generateStudentPasswordInput();
-      document.getElementById('stu-passport-file').value = '';
-      pendingPassportDataUrl = '';
-      resetToDefaultPassport = false;
-      document.getElementById('stu-passport-preview').src = 'https://placehold.co/80x80/e9ecef/495057?text=Photo';
       document.getElementById('save-student-btn').textContent = 'Save Student Record';
       document.getElementById('student-edit-banner').classList.add('hidden');
       renderStudentsTable();
@@ -1454,11 +1414,6 @@
           student.className = className;
           student.gender = gender;
           student.password = password;
-          if (pendingPassportDataUrl) {
-            student.passport = pendingPassportDataUrl;
-          } else if (resetToDefaultPassport) {
-            student.passport = `https://placehold.co/120x120/e9ecef/800020?text=${encodeURIComponent(name.split(' ')[0])}`;
-          }
           showToast(`Updated record & credentials for ${name}.`);
         }
       } else {
@@ -1470,7 +1425,6 @@
           className,
           gender,
           password,
-          passport: pendingPassportDataUrl || `https://placehold.co/120x120/e9ecef/800020?text=${encodeURIComponent(name.split(' ')[0])}`,
           remarks: {},
           attendance: {}
         });
@@ -1490,10 +1444,6 @@
       document.getElementById('stu-class').value = student.className;
       document.getElementById('stu-gender').value = student.gender;
       document.getElementById('stu-password').value = student.password;
-      document.getElementById('stu-passport-file').value = '';
-      pendingPassportDataUrl = '';
-      resetToDefaultPassport = false;
-      document.getElementById('stu-passport-preview').src = student.passport;
       document.getElementById('save-student-btn').textContent = 'Update Student Record';
 
       // Show Edit Banner & highlight active row
@@ -1504,25 +1454,6 @@
       const formEl = document.getElementById('student-form');
       formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       document.getElementById('stu-name').focus();
-    }
-
-    function updateRowPassport(event, studentId) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const student = appState.students.find(s => s.id === studentId);
-      if (!student) return;
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        student.passport = e.target.result;
-        if (document.getElementById('edit-student-id').value === studentId) {
-          document.getElementById('stu-passport-preview').src = e.target.result;
-        }
-        renderStudentsTable();
-        renderAdminReportCard();
-        showToast(`Updated passport photo for ${student.name}.`);
-      };
-      reader.readAsDataURL(file);
     }
 
     function regenerateRowPassword(studentId) {
@@ -1608,7 +1539,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-gray-500">No student records match the current filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-xs text-gray-500">No student records match the current filter.</td></tr>`;
         return;
       }
 
@@ -1616,13 +1547,6 @@
         const isEditingRow = s.id === activeEditId;
         return `
         <tr class="${isEditingRow ? 'bg-maroon-50/70' : 'hover:bg-ash-50'} transition">
-          <td class="p-3">
-            <label class="relative inline-block cursor-pointer group" title="Click to upload/replace passport">
-              <img src="${s.passport}" alt="${s.name}" class="w-11 h-11 rounded-lg object-cover border border-ash-300 group-hover:border-maroon-700 transition" />
-              <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded bg-maroon-700 text-white text-[9px] font-bold shadow-xs">Photo</span>
-              <input type="file" accept="image/*" onchange="updateRowPassport(event, '${s.id}')" class="hidden" />
-            </label>
-          </td>
           <td class="p-3 font-mono text-xs font-bold text-maroon-700">${s.admissionNo}</td>
           <td class="p-3 font-semibold text-gray-900">
             ${s.name}
@@ -2093,8 +2017,8 @@
                 className: selectedClass,
                 gender: 'Female',
                 password: 'BAMS-' + Math.random().toString(36).substring(2, 7).toUpperCase(),
-                passport: `https://placehold.co/120x120/e9ecef/800020?text=${encodeURIComponent(newName.split(' ')[0])}`,
-                remarks: {}
+                remarks: {},
+                attendance: {}
               };
               appState.students.push(student);
             }
@@ -2171,10 +2095,10 @@
       return `
         <div class="report-sheet p-5 bg-white text-gray-900 select-none">
           <!-- Top School Header -->
-          <div class="flex items-center justify-between gap-3 pb-3 border-b-2 border-maroon-700">
+          <div class="flex items-center justify-between gap-4 pb-3 border-b-2 border-maroon-700">
             <img src="${cfg.logo}" alt="School Logo" crossorigin="anonymous" class="w-16 h-16 rounded-lg object-contain border border-ash-300 p-1 bg-white shrink-0" />
 
-            <div class="text-center flex-1">
+            <div class="text-center flex-1 pr-6">
               <h1 class="text-xl font-extrabold uppercase tracking-wide text-maroon-800 leading-tight">${cfg.schoolName}</h1>
               <p class="text-xs font-extrabold uppercase tracking-widest text-gray-800 mt-0.5">${cfg.sectionLabel}</p>
               <p class="text-[11px] text-gray-600 italic mt-0.5">"${cfg.motto}"</p>
@@ -2183,8 +2107,6 @@
                 Student Academic Progress Report — ${term} (${cfg.session})
               </div>
             </div>
-
-            <img src="${student.passport}" alt="Student Passport" crossorigin="anonymous" class="w-16 h-16 rounded-lg object-cover border-2 border-maroon-700 bg-ash-100 shrink-0" />
           </div>
 
           <!-- Student Bio & Summary Strip -->
@@ -2275,9 +2197,14 @@
 
           <!-- Motivational Remarks Section -->
           <div class="space-y-1.5 mb-3 text-[11px]">
-            <div class="p-2 rounded border border-gray-400 bg-white">
-              <span class="font-bold text-maroon-800">Class Teacher's Remark:</span>
-              <span class="text-gray-800 italic"> "${teacherRemark}"</span>
+            <div class="p-2 rounded border border-gray-400 bg-white flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+              <div>
+                <span class="font-bold text-maroon-800">Class Teacher's Remark:</span>
+                <span class="text-gray-800 italic"> "${teacherRemark}"</span>
+              </div>
+              <div class="shrink-0 text-[10.5px] font-bold text-gray-900 border-t sm:border-t-0 sm:border-l border-gray-300 pt-1 sm:pt-0 sm:pl-3">
+                Class Teacher: <span class="text-maroon-800">${cfg.classTeacherName}</span>
+              </div>
             </div>
             <div class="p-2 rounded border border-gray-400 bg-white">
               <span class="font-bold text-maroon-800">Principal / Head of School's Remark:</span>
@@ -2285,29 +2212,15 @@
             </div>
           </div>
 
-          <!-- Officials, Signature & Official Stamp Footer -->
-          <div class="grid grid-cols-12 gap-3 pt-2 border-t border-gray-400 items-end text-[10px]">
-            <div class="col-span-4 text-center">
-              <div class="h-9 flex items-end justify-center border-b border-gray-600 pb-0.5 mb-1">
-                <span class="font-semibold text-gray-800">${cfg.classTeacherName}</span>
-              </div>
-              <p class="font-bold uppercase text-gray-700">Class Teacher</p>
-            </div>
-
-            <div class="col-span-4 text-center">
-              <div class="h-9 flex items-end justify-center border-b border-gray-600 pb-0.5 mb-1">
-                <span class="font-semibold text-gray-800">${cfg.examOfficerName}</span>
-              </div>
-              <p class="font-bold uppercase text-gray-700">Examination Officer</p>
-            </div>
-
-            <div class="col-span-4 text-center relative">
-              <div class="h-12 flex items-center justify-center gap-2 border-b border-gray-600 pb-0.5 mb-1">
+          <!-- Principal / Head of School Signature & Official Stamp Footer -->
+          <div class="flex justify-end pt-2 border-t border-gray-400 text-[10px]">
+            <div class="w-72 text-center">
+              <div class="h-12 flex items-center justify-center gap-3 border-b border-gray-600 pb-0.5 mb-1">
                 <img src="${cfg.signature}" alt="Signature" crossorigin="anonymous" class="h-9 object-contain" />
                 <img src="${cfg.stamp}" alt="Stamp" crossorigin="anonymous" class="h-11 w-11 object-contain" />
               </div>
-              <p class="font-semibold text-gray-900 leading-none">${cfg.principalName}</p>
-              <p class="font-bold uppercase text-gray-700 mt-0.5">Principal / Head of School</p>
+              <p class="font-bold text-gray-900 text-xs leading-none">${cfg.principalName}</p>
+              <p class="font-bold uppercase text-maroon-800 mt-0.5">Principal / Head of School</p>
             </div>
           </div>
         </div>
@@ -2510,7 +2423,6 @@
       document.getElementById('set-address').value = cfg.address;
       document.getElementById('set-next-term').value = cfg.nextTermBegins;
       document.getElementById('set-teacher-name').value = cfg.classTeacherName;
-      document.getElementById('set-exam-officer').value = cfg.examOfficerName;
       document.getElementById('set-principal-name').value = cfg.principalName;
 
       document.getElementById('preview-school-logo').src = cfg.logo;
@@ -2560,7 +2472,6 @@
       appState.settings.address = document.getElementById('set-address').value.trim();
       appState.settings.nextTermBegins = document.getElementById('set-next-term').value.trim();
       appState.settings.classTeacherName = document.getElementById('set-teacher-name').value.trim();
-      appState.settings.examOfficerName = document.getElementById('set-exam-officer').value.trim();
       appState.settings.principalName = document.getElementById('set-principal-name').value.trim();
 
       document.getElementById('stat-session').textContent = appState.settings.session;
